@@ -7,6 +7,11 @@
 
 Azure AI Language est payant à l'usage et prend du temps à répondre. L'API sert surtout à lire des offres déjà analysées.
 
+## Alternatives
+
+- Appeler Azure à chaque requête : plus de compétences trouvées dans l'interface, mais un coût et une attente à chaque offre, et une clé obligatoire.
+- Se passer d'Azure et garder la liste connue : gratuit, mais les compétences absentes de la liste sont perdues.
+
 ## Décision
 
 L'extraction se fait une fois, avec `python main.py ingest`. Le résultat est enregistré dans PostgreSQL. Pour une offre saisie dans l'interface, l'API cherche les compétences dans une liste connue, sans Azure.
