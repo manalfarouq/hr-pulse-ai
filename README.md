@@ -1,5 +1,7 @@
 # HR-Pulse AI
 
+[![CI](https://github.com/manalfarouq/hr-pulse-ai/actions/workflows/ci.yml/badge.svg)](https://github.com/manalfarouq/hr-pulse-ai/actions/workflows/ci.yml)
+
 > Plateforme d'analyse automatique d'offres d'emploi — Azure AI NER, FastAPI, React/Vite, Terraform, Docker & CI/CD.
 
 ---
@@ -17,6 +19,8 @@
 - [Infrastructure Terraform](#infrastructure-terraform)
 - [Tests & Qualité](#tests--qualité)
 - [CI/CD](#cicd)
+- [Modèle de salaire](#modèle-de-salaire)
+- [Limites](#limites)
 - [Structure du projet](#structure-du-projet)
 
 ---
@@ -36,23 +40,18 @@ CSV brut → Nettoyage → Azure AI NER → Base SQL → API FastAPI → Fronten
 
 ### Vue globale
 
+```mermaid
+flowchart LR
+    U[React] -->|offre et jeton| A[API FastAPI]
+    A --> M[Modèle de salaire<br/>scikit-learn]
+    A <--> P[(PostgreSQL)]
+    C[jobs.csv] --> I[Commande ingest]
+    I --> N[Azure AI Language<br/>compétences]
+    N --> P
+    C --> T[Commande train] --> M
 ```
-┌─────────────────────────────────────────────────────────────────┐
-│                         HR-Pulse AI                             │
-│                                                                 │
-│  ┌─────────────┐     ┌──────────────┐     ┌─────────────────┐  │
-│  │  React/Vite │────▶│  FastAPI     │────▶│  PostgreSQL     │  │
-│  │  :4173      │     │  :8000       │     │  (SQLAlchemy)   │  │
-│  └─────────────┘     └──────┬───────┘     └─────────────────┘  │
-│                             │                                   │
-│                    ┌────────┴────────┐                          │
-│                    │                 │                          │
-│            ┌───────▼──────┐  ┌───────▼──────┐                  │
-│            │ Azure AI     │  │ ML Predictor │                  │
-│            │ Language NER │  │ (scikit-learn│                  │
-│            └──────────────┘  └──────────────┘                  │
-└─────────────────────────────────────────────────────────────────┘
-```
+
+Les choix importants sont expliqués dans [docs/adr](docs/adr).
 
 ### Pipeline de données
 
@@ -103,25 +102,7 @@ Terraform crée une base Azure SQL serverless sur un serveur SQL **déjà exista
 
 ### CI/CD GitHub Actions
 
-```
-git push
-    │
-    ▼
-┌───────────────────────────────────────┐
-│           GitHub Actions              │
-│                                       │
-│  Job 1: lint                          │
-│  └── ruff check backend/ tests/       │
-│           │                           │
-│           ▼                           │
-│  Job 2: tests (needs: lint)           │
-│  └── pytest tests/ -v                 │
-│           │                           │
-│           ▼                           │
-│  Job 3: docker (needs: tests)         │
-│  └── docker build Dockerfile.backend  │
-└───────────────────────────────────────┘
-```
+Quatre jobs : Ruff, tests Python, frontend, puis la pile Docker complète. Détails dans [CI/CD](#cicd).
 
 ---
 
@@ -130,8 +111,8 @@ git push
 | Couche          | Technologie                         |
 |-----------------|-------------------------------------|
 | Backend         | FastAPI, SQLAlchemy, Pydantic        |
-| Auth            | JWT (python-jose), bcrypt (passlib)  |
-| ML              | scikit-learn, pandas, numpy          |
+| Auth            | JWT (PyJWT), bcrypt  |
+| ML              | scikit-learn, pandas                 |
 | IA              | Azure AI Language (NER)              |
 | Base de données | PostgreSQL (psycopg2)                |
 | Frontend        | React 19, Vite, TailwindCSS          |
@@ -196,7 +177,7 @@ Le jeu de données n'est pas versionné. Placer un CSV dans `data/raw/jobs.csv` 
 
 ```bash
 uv run python main.py train
-# Génère models/salary_model.pkl
+# Mesure le modèle, puis génère models/salary_model.pkl
 ```
 
 Sans ce fichier, l'API démarre, mais `/predict/salary` répond `503`.
@@ -218,20 +199,23 @@ Crée un fichier `.env` à la racine (ne jamais commiter ce fichier) :
 
 ```env
 # PostgreSQL de Docker Compose (hors Docker : localhost:5433)
-DATABASE_URL=postgresql://hrpulse:hrpulse123@postgres:5432/hrpulsedb
+POSTGRES_USER=hrpulse
+POSTGRES_PASSWORD=change_me
+POSTGRES_DB=hrpulsedb
+DATABASE_URL=postgresql://hrpulse:change_me@postgres:5432/hrpulsedb
 
-# Azure AI Language
+# Azure AI Language, seulement pour l'ingestion
 AZURE_LANGUAGE_ENDPOINT=https://<resource>.cognitiveservices.azure.com/
 AZURE_LANGUAGE_KEY=your_key_here
 
 # JWT
-SECRET_KEY=<valeur générée>
+SECRET_KEY=<au moins 32 caractères>
 ACCESS_TOKEN_EXPIRE_MINUTES=60
 ```
 
 > Générer une `SECRET_KEY` sécurisée : `openssl rand -hex 32`
 
-La variable `VITE_API_URL` est injectée automatiquement par Docker Compose dans le conteneur frontend.
+L'adresse de l'API utilisée par le frontend est fixée à la compilation par `VITE_API_URL` (par défaut `http://localhost:8001`). Pour un autre site, ajouter son adresse à `CORS_ORIGINS`.
 
 ---
 
@@ -293,7 +277,7 @@ Les offres sont ajoutées par la commande d'ingestion, pas par l'API.
 
 | Méthode | Route             | Description                                        | Auth |
 |---------|-------------------|----------------------------------------------------|------|
-| POST    | `/predict/salary` | Prédire le salaire et repérer les compétences      | —    |
+| POST    | `/predict/salary` | Estimer le salaire et repérer les compétences      | ✅   |
 
 > La documentation interactive complète est disponible sur **http://localhost:8001/docs** (Swagger UI).
 
@@ -318,6 +302,7 @@ curl -X POST http://localhost:8001/auth/login \
 
 ```bash
 curl -X POST http://localhost:8001/predict/salary \
+  -H "Authorization: Bearer $TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"job_title": "Data Engineer", "description": "Python, SQL and Spark pipelines"}'
 ```
@@ -364,15 +349,41 @@ Les tests lancent l'API complète sur une base SQLite en mémoire. Ils n'ont bes
 
 ## CI/CD
 
-La pipeline GitHub Actions (`.github/workflows/ci.yml`) se déclenche sur chaque push vers `main`, `develop` et `feature/**`.
+GitHub Actions (`.github/workflows/ci.yml`) se déclenche à chaque pull request et à chaque push vers `main`, `develop` et `feature/**` :
 
-**3 jobs enchaînés :**
-
-1. **lint** — Ruff vérifie la qualité du code Python
-2. **tests** — Pytest valide les fonctionnalités (nécessite `lint`)
-3. **docker** — Build de l'image backend (nécessite `tests`)
+1. **lint** : Ruff
+2. **tests** : Pytest, avec au moins 85 % du code couvert
+3. **frontend** : ESLint et compilation
+4. **docker** : lance PostgreSQL, l'API et le frontend, puis vérifie qu'ils répondent
 
 Aucun secret GitHub n'est nécessaire.
+
+---
+
+## Modèle de salaire
+
+**Ce modèle ne prédit pas le salaire.** Il ne fait pas mieux que de répondre toujours le salaire médian.
+
+| Sur des offres jamais vues | Erreur moyenne (MAE) | R² |
+|---|---|---|
+| Modèle (TF-IDF et Ridge) | 28 764 $ | -0,05 |
+| Salaire médian, sans modèle | 26 655 $ | -0,07 |
+
+Mesuré sur 672 offres, par validation croisée en 5 plis, en gardant les copies d'une même annonce dans le même pli.
+
+Les données l'expliquent. Les salaires ne prennent que 30 valeurs différentes, des fourchettes estimées par Glassdoor. Une même annonce y apparaît avec plusieurs salaires, jusqu'à cinq. Le lieu, le secteur et la taille de l'entreprise n'aident pas non plus.
+
+L'API renvoie donc l'erreur moyenne avec chaque estimation, et `reliable: false` tant que le modèle ne bat pas le salaire médian. L'interface l'affiche. [La décision complète](docs/adr/0001-publier-l-erreur-du-modele.md).
+
+---
+
+## Limites
+
+- L'estimation du salaire n'est pas fiable (voir ci-dessus). Il faudrait de vrais salaires, pas des fourchettes estimées.
+- Seules les 100 premières offres passent par Azure, pour limiter le coût. La justesse des compétences extraites n'a pas été mesurée.
+- Les compétences affichées avec une estimation viennent d'une liste de mots en anglais, pas d'Azure.
+- La déconnexion efface le jeton dans le navigateur, mais il reste valable jusqu'à son expiration.
+- Il n'y a pas de limite au nombre d'essais de connexion.
 
 ---
 
@@ -439,9 +450,14 @@ hr-pulse-ai/
 ├── docker-compose.yml
 ├── init.sql                        # Tables et offres d'exemple
 ├── Dockerfile.backend
-├── Dockerfile.frontend
 ├── main.py
 ├── pyproject.toml
 ├── uv.lock
 └── README.md
 ```
+
+---
+
+## Licence
+
+[MIT](LICENSE). Auteure : Manal Farouqi.
