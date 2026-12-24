@@ -32,7 +32,7 @@ def main():
         from backend.app.services.predictor import train_model
         print("── Entraînement du modèle ML ──")
         result = train_model()
-        print(f"✅ Modèle sauvegardé → models/salary_model.pkl")
+        print("✅ Modèle sauvegardé → models/salary_model.pkl")
         print(f"   Résultat : {result}")
 
     else:

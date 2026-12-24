@@ -41,7 +41,7 @@ CSV brut → Nettoyage → Azure AI NER → Base SQL → API FastAPI → Fronten
 │                         HR-Pulse AI                             │
 │                                                                 │
 │  ┌─────────────┐     ┌──────────────┐     ┌─────────────────┐  │
-│  │  React/Vite │────▶│  FastAPI     │────▶│  Azure SQL DB   │  │
+│  │  React/Vite │────▶│  FastAPI     │────▶│  PostgreSQL     │  │
 │  │  :4173      │     │  :8000       │     │  (SQLAlchemy)   │  │
 │  └─────────────┘     └──────┬───────┘     └─────────────────┘  │
 │                             │                                   │
@@ -72,7 +72,7 @@ data/raw/jobs.csv
         │
         ▼
 ┌───────────────┐
-│  Azure SQL DB │  Stockage structuré
+│  PostgreSQL   │  Stockage structuré
 │  Table: jobs  │
 └───────┬───────┘
         │
@@ -88,7 +88,7 @@ data/raw/jobs.csv
 ```
 Client (React)
   │
-  ├─ POST /auth/register ──▶ Création compte (hash bcrypt) ──▶ Azure SQL
+  ├─ POST /auth/register ──▶ Création compte (hash bcrypt) ──▶ PostgreSQL
   │
   ├─ POST /auth/login ─────▶ Vérification password ──────────▶ JWT Access Token
   │                                                                    │
@@ -99,14 +99,7 @@ Client (React)
 
 ### Infrastructure Azure (Terraform)
 
-```
-Azure
-├── Resource Group: hr-pulse-rg
-│   ├── Azure SQL Server
-│   │   └── Database: hr-pulse-db
-│   └── Azure AI Language
-│       └── Cognitive Services Account
-```
+Terraform crée une base Azure SQL serverless sur un serveur SQL **déjà existant**. La ressource Azure AI Language se crée à la main dans le portail Azure. L'application Docker Compose utilise PostgreSQL et n'a pas besoin de Terraform.
 
 ### CI/CD GitHub Actions
 
@@ -122,7 +115,6 @@ git push
 │           │                           │
 │           ▼                           │
 │  Job 2: tests (needs: lint)           │
-│  ├── Install ODBC Driver 18           │
 │  └── pytest tests/ -v                 │
 │           │                           │
 │           ▼                           │
@@ -141,8 +133,8 @@ git push
 | Auth            | JWT (python-jose), bcrypt (passlib)  |
 | ML              | scikit-learn, pandas, numpy          |
 | IA              | Azure AI Language (NER)              |
-| Base de données | Azure SQL Server (pyodbc)            |
-| Frontend        | React 18, Vite, TailwindCSS          |
+| Base de données | PostgreSQL (psycopg2)                |
+| Frontend        | React 19, Vite, TailwindCSS          |
 | Infra           | Terraform, Azure                     |
 | Conteneurs      | Docker, Docker Compose               |
 | Qualité         | Ruff, Pytest, ESLint                 |
@@ -157,28 +149,13 @@ git push
 - Node.js **20+**
 - [uv](https://github.com/astral-sh/uv) — gestionnaire de dépendances Python
 - Docker & Docker Compose
-- Terraform >= 1.7
-- Azure CLI (`az`)
-- ODBC Driver 18 for SQL Server
+- Une ressource Azure AI Language, seulement pour l'ingestion
+- Terraform >= 1.7 et Azure CLI (`az`), seulement pour la base Azure SQL (optionnel)
 
 ### Installer uv
 
 ```bash
 curl -Ls https://astral.sh/uv/install.sh | sh
-```
-
-### Installer ODBC Driver 18 (Ubuntu/Debian)
-
-```bash
-curl -fsSL https://packages.microsoft.com/keys/microsoft.asc \
-  | sudo gpg --dearmor -o /usr/share/keyrings/microsoft-prod.gpg
-
-echo "deb [arch=amd64 signed-by=/usr/share/keyrings/microsoft-prod.gpg] \
-  https://packages.microsoft.com/ubuntu/22.04/prod jammy main" \
-  | sudo tee /etc/apt/sources.list.d/mssql-release.list
-
-sudo apt-get update
-sudo ACCEPT_EULA=Y apt-get install -y msodbcsql18 unixodbc-dev
 ```
 
 ---
@@ -188,7 +165,7 @@ sudo ACCEPT_EULA=Y apt-get install -y msodbcsql18 unixodbc-dev
 ### 1. Cloner le dépôt
 
 ```bash
-git clone https://github.com/TON_USERNAME/hr-pulse-ai.git
+git clone https://github.com/manalfarouq/hr-pulse-ai.git
 cd hr-pulse-ai
 ```
 
@@ -211,28 +188,26 @@ cp .env.example .env
 # Remplir les valeurs dans .env
 ```
 
-### 5. Provisionner l'infrastructure Azure
+### 5. Ajouter les données
+
+Le jeu de données n'est pas versionné. Placer un CSV dans `data/raw/jobs.csv` avec au moins ces colonnes : `Job Title`, `Salary Estimate` (ex. `$137K-$171K`) et `Job Description`.
+
+### 6. Entraîner le modèle ML
 
 ```bash
-cd infra/
-terraform init
-terraform plan
-terraform apply
-# Copier les outputs (DATABASE_URL, AZURE_LANGUAGE_ENDPOINT, etc.) dans .env
-cd ..
-```
-
-### 6. Lancer l'ingestion des données
-
-```bash
-uv run python -m backend.app.services.ingestion
-```
-
-### 7. Entraîner le modèle ML
-
-```bash
-uv run python -m backend.app.services.predictor
+uv run python main.py train
 # Génère models/salary_model.pkl
+```
+
+Sans ce fichier, l'API démarre, mais `/predict/salary` répond `503`.
+
+### 7. Ingérer les offres (optionnel, nécessite Azure AI Language)
+
+Lancer d'abord la base avec `docker compose up -d postgres`, et utiliser `localhost:5433` dans `DATABASE_URL`.
+
+```bash
+uv run python main.py ingest
+# Extrait les compétences des 100 premières offres et les enregistre en base
 ```
 
 ---
@@ -242,15 +217,15 @@ uv run python -m backend.app.services.predictor
 Crée un fichier `.env` à la racine (ne jamais commiter ce fichier) :
 
 ```env
-# Azure SQL
-DATABASE_URL=mssql+pyodbc://<user>:<password>@<server>.database.windows.net/<db>?driver=ODBC+Driver+18+for+SQL+Server
+# PostgreSQL de Docker Compose (hors Docker : localhost:5433)
+DATABASE_URL=postgresql://hrpulse:hrpulse123@postgres:5432/hrpulsedb
 
 # Azure AI Language
 AZURE_LANGUAGE_ENDPOINT=https://<resource>.cognitiveservices.azure.com/
 AZURE_LANGUAGE_KEY=your_key_here
 
 # JWT
-SECRET_KEY=change-me-in-production-use-openssl-rand-hex-32
+SECRET_KEY=<valeur générée>
 ACCESS_TOKEN_EXPIRE_MINUTES=60
 ```
 
@@ -270,15 +245,15 @@ docker compose up --build
 
 | Service  | URL                        |
 |----------|----------------------------|
-| API      | http://localhost:8000      |
-| Docs     | http://localhost:8000/docs |
+| API      | http://localhost:8001      |
+| Docs     | http://localhost:8001/docs |
 | Frontend | http://localhost:4173      |
 
 ### En local (sans Docker)
 
 ```bash
 # Terminal 1 — Backend
-uv run uvicorn backend.app.main:app --reload --port 8000
+uv run uvicorn backend.app.main:app --reload --port 8001
 
 # Terminal 2 — Frontend
 cd frontend && npm run dev
@@ -306,23 +281,26 @@ cd frontend && npm run dev
 
 ### Jobs
 
-| Méthode | Route   | Description               | Auth |
-|---------|---------|---------------------------|------|
-| GET     | `/jobs` | Liste des offres d'emploi | —    |
-| POST    | `/jobs` | Ajouter une offre         | ✅   |
+| Méthode | Route                   | Description                        | Auth |
+|---------|-------------------------|------------------------------------|------|
+| GET     | `/jobs/`                | Liste des offres d'emploi          | —    |
+| GET     | `/jobs/{job_id}`        | Une offre                          | —    |
+| GET     | `/jobs/search/?skill=…` | Offres demandant une compétence    | —    |
+
+Les offres sont ajoutées par la commande d'ingestion, pas par l'API.
 
 ### Prédiction
 
-| Méthode | Route      | Description                   | Auth |
-|---------|------------|-------------------------------|------|
-| POST    | `/predict` | Prédire le salaire d'un poste | —    |
+| Méthode | Route             | Description                                        | Auth |
+|---------|-------------------|----------------------------------------------------|------|
+| POST    | `/predict/salary` | Prédire le salaire et repérer les compétences      | —    |
 
-> La documentation interactive complète est disponible sur **http://localhost:8000/docs** (Swagger UI).
+> La documentation interactive complète est disponible sur **http://localhost:8001/docs** (Swagger UI).
 
 #### Exemple — Register
 
 ```bash
-curl -X POST http://localhost:8000/auth/register \
+curl -X POST http://localhost:8001/auth/register \
   -H "Content-Type: application/json" \
   -d '{"email": "user@example.com", "username": "johndoe", "password": "motdepasse123"}'
 ```
@@ -330,7 +308,7 @@ curl -X POST http://localhost:8000/auth/register \
 #### Exemple — Login
 
 ```bash
-curl -X POST http://localhost:8000/auth/login \
+curl -X POST http://localhost:8001/auth/login \
   -H "Content-Type: application/json" \
   -d '{"email": "user@example.com", "password": "motdepasse123"}'
 # Réponse : {"access_token": "eyJ...", "token_type": "bearer"}
@@ -339,9 +317,9 @@ curl -X POST http://localhost:8000/auth/login \
 #### Exemple — Prédiction salaire
 
 ```bash
-curl -X POST http://localhost:8000/predict \
+curl -X POST http://localhost:8001/predict/salary \
   -H "Content-Type: application/json" \
-  -d '{"job_title": "Data Engineer", "skills": ["Python", "SQL", "Spark"]}'
+  -d '{"job_title": "Data Engineer", "description": "Python, SQL and Spark pipelines"}'
 ```
 
 ---
@@ -350,17 +328,13 @@ curl -X POST http://localhost:8000/predict \
 
 ```bash
 cd infra/
+cp terraform.tfvars.example terraform.tfvars   # puis remplir les valeurs
 terraform init
-terraform plan -var-file="terraform.tfvars"
-terraform apply -var-file="terraform.tfvars"
-
-# Détruire (attention)
-terraform destroy
+terraform plan
+terraform apply
 ```
 
-Les ressources provisionnées :
-- **Azure SQL Server** + base de données `hr-pulse-db`
-- **Azure AI Language** (Cognitive Services) pour le NER
+Ressource créée : une base Azure SQL serverless, sur un serveur existant (`sql_server_name`).
 
 ---
 
@@ -384,11 +358,7 @@ cd frontend && npm run lint
 uv run pytest tests/ -v
 ```
 
-### Tests avec couverture
-
-```bash
-uv run pytest tests/ -v --cov=backend --cov-report=term-missing
-```
+Les tests lancent l'API complète sur une base SQLite en mémoire. Ils n'ont besoin ni d'Azure ni de secrets.
 
 ---
 
@@ -402,13 +372,7 @@ La pipeline GitHub Actions (`.github/workflows/ci.yml`) se déclenche sur chaque
 2. **tests** — Pytest valide les fonctionnalités (nécessite `lint`)
 3. **docker** — Build de l'image backend (nécessite `tests`)
 
-**Secrets GitHub requis :**
-
-| Secret                    | Description                  |
-|---------------------------|------------------------------|
-| `DATABASE_URL`            | Connexion Azure SQL           |
-| `AZURE_LANGUAGE_ENDPOINT` | Endpoint Azure AI Language    |
-| `AZURE_LANGUAGE_KEY`      | Clé Azure AI Language         |
+Aucun secret GitHub n'est nécessaire.
 
 ---
 
@@ -427,6 +391,7 @@ hr-pulse-ai/
 │       ├── database/
 │       │   └── database.py         # Engine SQLAlchemy + get_db
 │       ├── models/
+│       │   ├── base.py             # Base SQLAlchemy commune
 │       │   ├── models.py           # Modèles SQLAlchemy (jobs)
 │       │   └── user.py             # Modèle SQLAlchemy User
 │       ├── routes/
@@ -444,8 +409,8 @@ hr-pulse-ai/
 │       └── main.py                 # Entrée FastAPI
 ├── data/
 │   └── raw/
-│       └── jobs.csv                # Données brutes
-├── frontend/                       # React 18 + Vite + TailwindCSS
+│       └── jobs.csv                # Données brutes (non versionnées)
+├── frontend/                       # React 19 + Vite + TailwindCSS
 │   ├── public/
 │   │   └── vite.svg
 │   ├── src/
@@ -462,14 +427,17 @@ hr-pulse-ai/
 │   ├── variables.tf
 │   └── outputs.tf
 ├── models/
-│   └── salary_model.pkl            # Modèle ML entraîné
+│   └── salary_model.pkl            # Modèle ML entraîné (non versionné)
 ├── tests/
+│   ├── conftest.py
+│   ├── test_api.py
 │   ├── test_ingestion.py
 │   └── test_predictor.py
 ├── .dockerignore
 ├── .env.example
 ├── .gitignore
 ├── docker-compose.yml
+├── init.sql                        # Tables et offres d'exemple
 ├── Dockerfile.backend
 ├── Dockerfile.frontend
 ├── main.py
