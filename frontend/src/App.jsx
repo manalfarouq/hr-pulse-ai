@@ -285,11 +285,11 @@ function Hero() {
    PIPELINE SECTION
 ───────────────────────────────────────────── */
 const NODES = [
-  { num: '01', label: 'CSV Upload', tech: 'FastAPI · Multipart', Icon: IcUpload },
+  { num: '01', label: 'CSV Ingestion', tech: 'Command line · CSV', Icon: IcUpload },
   { num: '02', label: 'Data Cleaning', tech: 'Pandas · Regex', Icon: IcGear },
   { num: '03', label: 'Azure NER', tech: 'Azure AI Language', Icon: IcNeural },
-  { num: '04', label: 'Azure SQL', tech: 'SQLAlchemy · SQL Server', Icon: IcDb },
-  { num: '05', label: 'ML Predict', tech: 'scikit-learn · joblib', Icon: IcCpu },
+  { num: '04', label: 'PostgreSQL', tech: 'SQLAlchemy · psycopg2', Icon: IcDb },
+  { num: '05', label: 'ML Predict', tech: 'scikit-learn · TF-IDF + Ridge', Icon: IcCpu },
 ]
 
 function OutlineNum({ n, size = 130, visible }) {
@@ -307,8 +307,8 @@ function OutlineNum({ n, size = 130, visible }) {
 
 function PipelineSection() {
   const [ref, inView] = useInView(0.15)
-  const jobs = useCountUp(1247, 2400, inView)
-  const acc = useCountUp(94, 2000, inView)
+  const jobs = useCountUp(672, 2400, inView)
+  const ner = useCountUp(100, 2000, inView)
 
   return (
     <section id="pipeline" ref={ref} style={{ background: C.bg, padding: '9rem 4rem', position: 'relative' }}>
@@ -355,9 +355,9 @@ function PipelineSection() {
 
         <div style={{ marginTop: '7rem', display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '2rem', borderTop: `1px solid ${C.border}`, paddingTop: '4rem' }}>
           {[
-            { val: jobs.toLocaleString(), suffix: '', label: 'Jobs Analyzed' },
-            { val: acc, suffix: '%', label: 'NER Accuracy' },
-            { val: '< 2', suffix: 's', label: 'Avg Response' },
+            { val: jobs.toLocaleString(), suffix: '', label: 'Offers in Training Data' },
+            { val: ner, suffix: '', label: 'Offers Sent to Azure NER' },
+            { val: '56', suffix: '', label: 'Skills Recognised' },
           ].map((s, i) => (
             <div key={s.label} style={{ textAlign: 'center', opacity: inView ? 1 : 0, animation: inView ? `countUp 0.7s ${0.4 + i * 0.18}s both` : 'none' }}>
               <div style={{ fontFamily: T.inter, fontWeight: 100, fontSize: 'clamp(3.5rem, 7vw, 6rem)', color: 'transparent', WebkitTextStroke: `1.5px ${C.gold}`, letterSpacing: '-0.03em', lineHeight: 1 }}>
@@ -378,21 +378,16 @@ function PipelineSection() {
 const P_STEPS = [
   { num: '01', label: 'Input Received' },
   { num: '02', label: 'Text Preprocessing' },
-  { num: '03', label: 'Azure NER Extraction', detail: 'skills' },
-  { num: '04', label: 'Database Storage' },
-  { num: '05', label: 'ML Model Inference', detail: 'loading' },
-  { num: '06', label: 'Result Ready' },
+  { num: '03', label: 'Skill Matching', detail: 'skills' },
+  { num: '04', label: 'ML Model Inference', detail: 'loading' },
+  { num: '05', label: 'Result Ready' },
 ]
 const SKILLS = ['Python', 'SQL', 'Docker', 'FastAPI', 'ML', 'Azure']
 const TERM_LINES = [
-  '> Connecting to Azure SQL...',
-  '> Preprocessing job description...',
-  '> Running NER extraction...',
-  '> Extracted 6 skills in 0.34s',
-  '> Storing result in database...',
-  '> Loading salary_predictor_v2.pkl',
-  '> Prediction: 52,400 EUR',
-  '> Pipeline complete in 1.87s',
+  '> Sending offer to the API...',
+  '> Preparing title and description...',
+  '> Matching known skills...',
+  '> Running salary model...',
 ]
 
 function LiveTrace({ activeStep, skillCount, termLines, realSkills }) {
@@ -459,7 +454,7 @@ function LiveTrace({ activeStep, skillCount, termLines, realSkills }) {
               <div key={i} style={{ fontFamily: T.mono, fontSize: '0.68rem', lineHeight: 1.75, opacity: 0, animation: `slideUp 0.3s ${i * 0.2}s forwards`, display: 'flex', gap: '0.6rem', alignItems: 'baseline' }}>
                 <span style={{ color: '#A0896A', fontSize: '0.58rem', flexShrink: 0 }}>[00:00:{secs}]</span>
                 <span style={{ color: '#8B6914' }}>{'>'}</span>
-                <span style={{ color: '#E8D5A3' }}>{line.replace(/^>\ /, '')}</span>
+                <span style={{ color: '#E8D5A3' }}>{line.replace(/^> /, '')}</span>
               </div>
             )
           })}
@@ -470,25 +465,12 @@ function LiveTrace({ activeStep, skillCount, termLines, realSkills }) {
 }
 
 function SalaryCard({ visible, salary, skills }) {
-  const salaryNum = salary || 52400
-  const low = Math.round(salaryNum * 0.87)
-  const high = Math.round(salaryNum * 1.13)
-  const pct = Math.round(((salaryNum - low) / (high - low)) * 100)
-
   return (
     <div style={{ marginTop: '1.8rem', clipPath: visible ? 'inset(0 0 0 0)' : 'inset(100% 0 0 0)', transition: 'clip-path 0.9s cubic-bezier(0.16,1,0.3,1)' }}>
       <div style={{ background: C.white, border: `1px solid ${C.border}`, padding: '2rem' }}>
-        <div style={{ fontFamily: T.inter, fontSize: '0.58rem', fontWeight: 300, letterSpacing: '0.32em', color: C.gold, marginBottom: '1.4rem' }}>PREDICTED SALARY RANGE</div>
-        <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.5rem' }}>
-          <span style={{ fontFamily: T.mono, fontSize: '0.88rem', color: C.goldMuted }}>{low.toLocaleString()} USD</span>
-          <span style={{ fontFamily: T.mono, fontSize: '0.88rem', color: C.goldMuted }}>{high.toLocaleString()} USD</span>
-        </div>
-        <div style={{ position: 'relative', height: '2px', background: C.border, marginBottom: '0.7rem' }}>
-          <div style={{ position: 'absolute', left: 0, top: 0, height: '100%', background: `linear-gradient(90deg, rgba(139,105,20,0.3), ${C.gold})`, animation: visible ? 'fillBar 1.3s 0.3s ease forwards' : 'none', '--fill-width': `${pct}%`, width: 0 }} />
-          <div style={{ position: 'absolute', left: `${pct - 1}%`, top: '50%', transform: 'translate(-50%,-50%)', width: '10px', height: '10px', borderRadius: '50%', background: C.gold, boxShadow: `0 0 10px ${C.gold}` }} />
-        </div>
+        <div style={{ fontFamily: T.inter, fontSize: '0.58rem', fontWeight: 300, letterSpacing: '0.32em', color: C.gold, marginBottom: '1.4rem' }}>PREDICTED SALARY</div>
         <div style={{ textAlign: 'center', fontFamily: T.mono, fontSize: '1.6rem', color: C.gold, fontWeight: 400 }}>
-          {salaryNum.toLocaleString()} USD
+          {salary?.toLocaleString()} USD
         </div>
         <div style={{ height: '1px', background: C.border, margin: '1.4rem 0' }} />
         <div style={{ fontFamily: T.inter, fontSize: '0.58rem', fontWeight: 300, letterSpacing: '0.32em', color: C.gold, marginBottom: '0.7rem' }}>EXTRACTED SKILLS</div>
@@ -500,8 +482,6 @@ function SalaryCard({ visible, salary, skills }) {
               : <span style={{ fontFamily: T.inter, fontSize: '0.72rem', color: C.goldMuted, fontStyle: 'italic' }}>Add English keywords to detect skills</span>
             }
         </div>
-        <div style={{ height: '1px', background: C.border, margin: '1.4rem 0' }} />
-        <p style={{ fontFamily: T.playfair, fontStyle: 'italic', fontSize: '0.88rem', color: C.goldMuted, lineHeight: 1.7 }}>"This profile is in the top 23% of demand in your region."</p>
       </div>
     </div>
   )
@@ -529,7 +509,7 @@ function PredictionStudio({ isLoggedIn, setView, token }) {
     const animDelays = [0, 800, 1600, 2400]
     animDelays.forEach((d, i) => {
       setTimeout(() => {
-        setActiveStep(i + 1)
+        setActiveStep(Math.min(i + 1, 3))
         setTermLines(p => [...p, TERM_LINES[i]])
         if (i === 2) SKILLS.forEach((_, si) =>
           setTimeout(() => setSkillCount(s => s + 1), si * 210 + 100))
@@ -547,7 +527,7 @@ function PredictionStudio({ isLoggedIn, setView, token }) {
     // Attendre que LES DEUX soient finis
     const [, data] = await Promise.all([animPromise, apiPromise])
 
-    setActiveStep(5)
+    setActiveStep(4)
     setTermLines(p => [...p, `Prediction: ${data.predicted_salary_usd.toLocaleString()} USD`])
     setTimeout(() => {
       setActiveStep(999)
@@ -834,7 +814,7 @@ function RegisterPage({ setView, onLogin }) {
 ───────────────────────────────────────────── */
 const TECH = [
   { name: 'FastAPI', desc: 'High-performance async REST API', Icon: IcBolt },
-  { name: 'SQLAlchemy', desc: 'ORM + Azure SQL Server integration', Icon: IcDb },
+  { name: 'SQLAlchemy', desc: 'ORM + PostgreSQL integration', Icon: IcDb },
   { name: 'Azure AI Language', desc: 'Named Entity Recognition at scale', Icon: IcNeural },
   { name: 'Docker', desc: 'Containerized microservices pipeline', Icon: IcBox },
   { name: 'scikit-learn', desc: 'ML salary prediction model', Icon: IcChart },
