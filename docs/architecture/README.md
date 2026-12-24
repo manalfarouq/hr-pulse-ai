@@ -15,6 +15,8 @@ Contour violet : modèle et IA. Bleu : services. Vert : données. Tirets : élé
   <img src="container-light.svg" alt="L'utilisateur passe par l'interface React, qui appelle l'API FastAPI avec un jeton JWT. L'API lit le modèle scikit-learn et PostgreSQL. Les commandes ingest et train, lancées à la main, utilisent Azure AI Language et entraînent le modèle.">
 </picture>
 
+Le modèle est un composant de l'API, pas un conteneur : il tourne dans son processus.
+
 L'API n'appelle jamais Azure : l'extraction des compétences se fait avant, avec `ingest`.
 
 ## Flux de données

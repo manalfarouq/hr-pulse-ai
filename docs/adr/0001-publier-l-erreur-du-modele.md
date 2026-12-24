@@ -11,7 +11,7 @@ Mesuré sur des offres jamais vues, le modèle fait moins bien que le salaire m�
 
 La cause est dans les données : 30 fourchettes de salaire estimées par Glassdoor pour 672 offres, et jusqu'à cinq salaires différents pour une même annonce.
 
-## Options
+## Alternatives
 
 1. Retirer l'estimation. Honnête, mais la chaîne complète (entraînement, API, interface) disparaît avec elle.
 2. Chercher un modèle plus complexe. Il n'y a pas de signal à apprendre.
