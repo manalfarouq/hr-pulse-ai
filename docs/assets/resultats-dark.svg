@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 176" role="img" aria-label="Le modèle de salaire ne bat pas le salaire médian"><style>text{font-family:-apple-system,'Segoe UI',Helvetica,Arial,sans-serif;fill:#F0F3F8}.d{fill:#A9B4C4}</style>
+<text x="0" y="22" font-size="19" font-weight="600">Le modèle de salaire ne bat pas le salaire médian</text><text class="d" x="0" y="45" font-size="15">Erreur moyenne sur des offres jamais vues, en dollars par an. Plus court est meilleur.</text>
+<text class="d" x="138" y="79" text-anchor="end" font-size="15">modèle</text>
+<path d="M150 64h690.2a4 4 0 0 1 4 4v10a4 4 0 0 1 -4 4h-690.2z" fill="#60A5FA"/><text x="853.2" y="78" font-size="15" font-weight="600">28 764 $</text>
+<text class="d" x="138" y="119" text-anchor="end" font-size="15">salaire médian</text>
+<path d="M150 104h639.3a4 4 0 0 1 4 4v10a4 4 0 0 1 -4 4h-639.3z" fill="#7C8798"/><text x="802.3" y="118" font-size="15" font-weight="400">26 655 $</text>
+<path d="M150 58V132" stroke="#3D4656"/>
+<text class="d" x="0" y="168" font-size="14">672 offres, validation croisée en 5 plis. L&#x27;API et l&#x27;interface affichent cette erreur avec chaque estimation.</text>
+</svg>
