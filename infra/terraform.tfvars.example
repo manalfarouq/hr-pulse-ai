@@ -1,0 +1,4 @@
+# Copier en terraform.tfvars (non versionné), puis remplacer les valeurs
+resource_group_name = "mon-groupe-de-ressources"
+sql_server_name     = "mon-serveur-sql"
+database_name       = "hr-pulse-db"
