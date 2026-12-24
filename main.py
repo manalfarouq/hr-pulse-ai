@@ -21,7 +21,7 @@ def main():
         for desc in tqdm(descriptions):
             skills_list.extend(extract_skills_only([desc]))
 
-        print("── Étape 3 : Sauvegarde dans Azure SQL ──")
+        print("── Étape 3 : Enregistrement en base ──")
         db = SessionLocal()
         for title, skills in zip(df["job_title_clean"].tolist(), skills_list):
             insert_job(db, title, skills)
@@ -33,7 +33,10 @@ def main():
         print("── Entraînement du modèle ML ──")
         result = train_model()
         print("✅ Modèle sauvegardé → models/salary_model.pkl")
-        print(f"   Résultat : {result}")
+        print(f"   {result['offers']} offres, erreur moyenne sur des offres jamais vues :")
+        print(f"   modèle          {result['model']['mae']:>7} USD   R² {result['model']['r2']}")
+        baseline = result["median_baseline"]
+        print(f"   salaire médian  {baseline['mae']:>7} USD   R² {baseline['r2']}")
 
     else:
         print("Usage : uv run python main.py [ingest|train]")

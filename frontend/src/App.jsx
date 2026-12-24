@@ -464,13 +464,17 @@ function LiveTrace({ activeStep, skillCount, termLines, realSkills }) {
   )
 }
 
-function SalaryCard({ visible, salary, skills }) {
+function SalaryCard({ visible, result }) {
+  const { predicted_salary_usd: salary, mean_error_usd: error, reliable, skills_extracted: skills } = result ?? {}
   return (
     <div style={{ marginTop: '1.8rem', clipPath: visible ? 'inset(0 0 0 0)' : 'inset(100% 0 0 0)', transition: 'clip-path 0.9s cubic-bezier(0.16,1,0.3,1)' }}>
       <div style={{ background: C.white, border: `1px solid ${C.border}`, padding: '2rem' }}>
         <div style={{ fontFamily: T.inter, fontSize: '0.58rem', fontWeight: 300, letterSpacing: '0.32em', color: C.gold, marginBottom: '1.4rem' }}>PREDICTED SALARY</div>
         <div style={{ textAlign: 'center', fontFamily: T.mono, fontSize: '1.6rem', color: C.gold, fontWeight: 400 }}>
           {salary?.toLocaleString()} USD
+        </div>
+        <div style={{ textAlign: 'center', fontFamily: T.inter, fontSize: '0.72rem', color: C.goldMuted, marginTop: '0.5rem' }}>
+          Average error: ± {error?.toLocaleString()} USD{reliable === false && ', no better than the median salary. Do not rely on it.'}
         </div>
         <div style={{ height: '1px', background: C.border, margin: '1.4rem 0' }} />
         <div style={{ fontFamily: T.inter, fontSize: '0.58rem', fontWeight: 300, letterSpacing: '0.32em', color: C.gold, marginBottom: '0.7rem' }}>EXTRACTED SKILLS</div>
@@ -489,7 +493,7 @@ function SalaryCard({ visible, salary, skills }) {
 
 function PredictionStudio({ isLoggedIn, setView, token }) {
   const [ref, inView] = useInView(0.1)
-  const [form, setForm] = useState({ title: '', desc: '', contract: 'CDI', location: '' })
+  const [form, setForm] = useState({ title: '', desc: '' })
   const [running, setRunning] = useState(false)
   const [activeStep, setActiveStep] = useState(null)
   const [skillCount, setSkillCount] = useState(0)
@@ -581,21 +585,6 @@ function PredictionStudio({ isLoggedIn, setView, token }) {
                 </div>
               ))}
 
-              <div style={{ marginBottom: '1.8rem' }}>
-                <label style={{ display: 'block', fontFamily: T.inter, fontSize: '0.55rem', fontWeight: 300, letterSpacing: '0.3em', color: C.gold, marginBottom: '0.7rem' }}>CONTRACT TYPE</label>
-                <div style={{ position: 'relative' }}>
-                  <select value={form.contract} onChange={e => setForm(p => ({ ...p, contract: e.target.value }))} style={{ ...inp, appearance: 'none', cursor: 'pointer', paddingRight: '1.5rem' }}>
-                    {['CDI', 'CDD', 'Freelance'].map(o => <option key={o} value={o} style={{ background: C.white }}>{o}</option>)}
-                  </select>
-                  <span style={{ position: 'absolute', right: 0, top: '50%', transform: 'translateY(-50%)', color: C.gold, pointerEvents: 'none', fontFamily: T.inter, fontSize: '0.65rem' }}>v</span>
-                </div>
-              </div>
-
-              <div style={{ marginBottom: '2.4rem' }}>
-                <label style={{ display: 'block', fontFamily: T.inter, fontSize: '0.55rem', fontWeight: 300, letterSpacing: '0.3em', color: C.gold, marginBottom: '0.7rem' }}>LOCATION — OPTIONAL</label>
-                <input value={form.location} onChange={e => setForm(p => ({ ...p, location: e.target.value }))} placeholder="Paris, Lyon, Remote..." style={inp} />
-              </div>
-
               <button onClick={run} disabled={running}
                 style={{ width: '100%', padding: '1.1rem', fontFamily: T.inter, fontSize: '0.62rem', fontWeight: 500, letterSpacing: '0.25em', cursor: running ? 'wait' : 'pointer', transition: 'all 0.28s ease', border: isLoggedIn ? 'none' : `1.5px solid ${C.text}`, background: isLoggedIn ? (running ? `rgba(139,105,20,0.4)` : C.gold) : 'transparent', color: isLoggedIn ? C.bg : C.text, opacity: running ? 0.6 : 1 }}
                 onMouseEnter={e => { if (!running) { e.currentTarget.style.transform = 'scale(1.012)'; if (isLoggedIn) e.currentTarget.style.boxShadow = `0 6px 28px rgba(139,105,20,0.28)` } }}
@@ -610,7 +599,7 @@ function PredictionStudio({ isLoggedIn, setView, token }) {
                 </div>
               )}
             </div>
-            <SalaryCard visible={done} salary={result?.predicted_salary_usd} skills={result?.skills_extracted} />
+            <SalaryCard visible={done} result={result} />
           </div>
         </div>
       </div>
