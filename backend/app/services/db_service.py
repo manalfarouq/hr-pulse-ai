@@ -25,6 +25,7 @@ def get_job_by_id(db: Session, job_id: int) -> Job | None:
     return db.query(Job).filter(Job.id == job_id).first()
 
 
-def search_jobs_by_skill(db: Session, skill: str) -> list[Job]:
-    keyword = f"%{skill}%"
-    return db.query(Job).filter(Job.skills_extracted.ilike(keyword)).all()
+def search_jobs_by_skill(db: Session, skill: str, limit: int = 100) -> list[Job]:
+    # autoescape : « % » et « _ » sont cherchés tels quels
+    matches = Job.skills_extracted.icontains(skill, autoescape=True)
+    return db.query(Job).filter(matches).order_by(Job.id).limit(limit).all()
