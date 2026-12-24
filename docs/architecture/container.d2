@@ -1,0 +1,40 @@
+# C4, niveau 2 : les conteneurs et leurs échanges
+u: "Utilisateur\n[Personne]\nestime une offre" {
+  class: [bloc; service]
+  icon: ./icons/user.svg
+}
+systeme: "HR-Pulse AI  [Système]" {
+  class: zone
+  ui: "Interface\n[React, nginx]\ncompte et estimation" {
+    class: [bloc; service]
+    icon: ./icons/react.svg
+  }
+  cmd: "Commandes\n[Python, main.py]\ningest et train" {
+    class: [bloc; service]
+    icon: ./icons/terminal.svg
+  }
+  api: "API\n[Python, FastAPI]\nJWT, offres, salaire" {
+    class: [bloc; service]
+    icon: ./icons/fastapi.svg
+  }
+  m: "Modèle de salaire\n[scikit-learn]\nTF-IDF et Ridge" {
+    class: [bloc; llm]
+    icon: ./icons/scikitlearn.svg
+  }
+  db: "Base de données\n[PostgreSQL 16]\ncomptes et offres" {
+    class: [bloc; donnees]
+    icon: ./icons/postgresql.svg
+  }
+}
+az: "Azure AI Language\n[Externe : Microsoft]\ncompétences des offres" {
+  class: [bloc; llm; externe]
+  icon: ./icons/brain.svg
+}
+
+u -> systeme.ui: "HTTP" {class: lien}
+systeme.ui -> systeme.api: "JSON + JWT / HTTP" {class: lien}
+systeme.api -> systeme.m: "joblib" {class: lien}
+systeme.api <-> systeme.db: "SQL" {class: lien}
+systeme.cmd -> systeme.db: "SQL" {class: attente}
+systeme.cmd -> systeme.m: "entraîne" {class: attente}
+systeme.cmd <-> az: "HTTPS" {class: attente}

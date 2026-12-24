@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.0.1 (non publiée)
+
+### Ajouté
+
+- Schémas d'architecture (D2), temps de réponse mesurés, guide de contribution et politique de sécurité.
+
+### Corrigé
+
+- Liens du pied de page vers le code et la documentation de l'API.
+
 ## 1.0.0 (2026-12-24)
 
 ### Modifié

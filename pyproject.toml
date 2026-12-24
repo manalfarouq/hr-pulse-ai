@@ -1,6 +1,6 @@
 [project]
 name = "hr-pulse-ai"
-version = "1.0.0"
+version = "1.0.1"
 description = "Analyse d'offres d'emploi : compétences demandées et estimation du salaire"
 readme = "README.md"
 license = "MIT"

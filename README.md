@@ -34,53 +34,29 @@ CSV brut → Nettoyage → Azure AI NER → Base SQL → API FastAPI → Fronten
                                                 ↘ ML (prédiction salaire)
 ```
 
+![Studio de prédiction : une offre inventée, l'estimation avec son erreur moyenne et les compétences trouvées](docs/images/estimation.png)
+
 ---
 
 ## Architecture
 
 ### Vue globale
 
-```mermaid
-flowchart LR
-    U[React] -->|offre et jeton| A[API FastAPI]
-    A --> M[Modèle de salaire<br/>scikit-learn]
-    A <--> P[(PostgreSQL)]
-    C[jobs.csv] --> I[Commande ingest]
-    I --> N[Azure AI Language<br/>compétences]
-    N --> P
-    C --> T[Commande train] --> M
-```
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/architecture/container-dark.svg">
+  <img src="docs/architecture/container-light.svg" alt="L'utilisateur passe par l'interface React, qui appelle l'API FastAPI avec un jeton JWT. L'API lit le modèle scikit-learn et PostgreSQL. Les commandes ingest et train, lancées à la main, utilisent Azure AI Language et entraînent le modèle.">
+</picture>
+
+[Toutes les vues](docs/architecture/README.md) : conteneurs, flux de données et déploiement.
 
 Les choix importants sont expliqués dans [docs/adr](docs/adr).
 
 ### Pipeline de données
 
-```
-data/raw/jobs.csv
-        │
-        ▼
-┌───────────────┐
-│  ingestion.py │  Nettoyage + normalisation
-└───────┬───────┘
-        │
-        ▼
-┌───────────────────┐
-│  Azure AI NER     │  Extraction des compétences
-│  (ner_service.py) │  ex: "Python", "SQL", "Agile"
-└───────┬───────────┘
-        │
-        ▼
-┌───────────────┐
-│  PostgreSQL   │  Stockage structuré
-│  Table: jobs  │
-└───────┬───────┘
-        │
-        ▼
-┌───────────────────┐
-│  predictor.py     │  Entraînement modèle salaire
-│  salary_model.pkl │  (régression, scikit-learn)
-└───────────────────┘
-```
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/architecture/data-flow-dark.svg">
+  <img src="docs/architecture/data-flow-light.svg" alt="Le fichier jobs.csv est nettoyé. Une branche extrait les compétences des 100 premières offres avec Azure et les enregistre dans PostgreSQL. L'autre mesure le modèle par validation croisée, puis l'entraîne sur toutes les offres pour l'API.">
+</picture>
 
 ### Architecture d'authentification (JWT)
 
@@ -375,6 +351,16 @@ Les données l'expliquent. Les salaires ne prennent que 30 valeurs différentes,
 
 L'API renvoie donc l'erreur moyenne avec chaque estimation, et `reliable: false` tant que le modèle ne bat pas le salaire médian. L'interface l'affiche. [La décision complète](docs/adr/0001-publier-l-erreur-du-modele.md).
 
+### Temps de réponse
+
+| Requête | Médiane | P95 |
+|---|---|---|
+| `/health` | 2,6 ms | 3,8 ms |
+| `/jobs/`, 50 offres | 5,1 ms | 6,1 ms |
+| `/predict/salary`, offre de 3 389 caractères | 9,9 ms | 13,2 ms |
+
+Mesuré le 24 décembre 2026 sur 200 requêtes successives, avec PostgreSQL 16 et sur processeur seul (4 cœurs, 2,1 GHz), sans le réseau.
+
 ---
 
 ## Limites
@@ -457,6 +443,10 @@ hr-pulse-ai/
 ```
 
 ---
+
+## Contribuer
+
+Pour contribuer, voir [CONTRIBUTING.md](CONTRIBUTING.md). Pour signaler un problème de sécurité, voir [SECURITY.md](SECURITY.md).
 
 ## Licence
 

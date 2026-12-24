@@ -855,7 +855,7 @@ function Footer() {
             <div style={{ fontFamily: T.inter, fontWeight: 300, fontSize: '0.62rem', letterSpacing: '0.3em', color: C.goldMuted }}>INTELLIGENT PIPELINE</div>
           </div>
           <div style={{ display: 'flex', gap: '2.5rem', paddingTop: '0.5rem' }}>
-            {[['GitHub', 'https://github.com'], ['API Docs', '#']].map(([label, href]) => (
+            {[['GitHub', 'https://github.com/manalfarouq/HR-Pulse-AI'], ['API Docs', `${API_URL}/docs`]].map(([label, href]) => (
               <a key={label} href={href} target="_blank" rel="noreferrer"
                 style={{ fontFamily: T.inter, fontWeight: 300, fontSize: '0.62rem', letterSpacing: '0.2em', color: C.goldMuted, textDecoration: 'none', transition: 'color 0.2s' }}
                 onMouseEnter={e => e.currentTarget.style.color = C.gold}
