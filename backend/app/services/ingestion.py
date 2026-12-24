@@ -1,9 +1,12 @@
 # backend/app/services/ingestion.py
+import logging
 import re
 
 import pandas as pd
 
 from ..core.config import settings
+
+logger = logging.getLogger("hrpulse.ingestion")
 
 
 def clean_salary(salary_str: str) -> float | None:
@@ -21,7 +24,7 @@ def clean_title(title: str) -> str:
     return re.sub(r"\n.*", "", title).strip()
 
 
-def load_and_clean(csv_path: str = None) -> pd.DataFrame:
+def load_and_clean(csv_path: str | None = None) -> pd.DataFrame:
     path = csv_path or settings.RAW_DATA_PATH
     df = pd.read_csv(path)
     df.columns = [c.strip().lower().replace(" ", "_") for c in df.columns]
@@ -38,5 +41,5 @@ def load_and_clean(csv_path: str = None) -> pd.DataFrame:
     df["description_clean"] = df[desc_col].fillna("") if desc_col else ""
     df = df[df["job_title_clean"] != ""].reset_index(drop=True)
 
-    print(f"Dataset chargé : {len(df)} offres")
+    logger.info("%s offres chargées", len(df))
     return df[["job_title_clean", "salary_avg", "description_clean"]]

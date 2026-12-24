@@ -12,6 +12,8 @@ _client: TextAnalyticsClient | None = None
 
 def get_client() -> TextAnalyticsClient:
     global _client
+    if not settings.AZURE_LANGUAGE_KEY:
+        raise RuntimeError("AZURE_LANGUAGE_ENDPOINT et AZURE_LANGUAGE_KEY sont à remplir dans .env")
     if _client is None:
         _client = TextAnalyticsClient(
             endpoint=settings.AZURE_LANGUAGE_ENDPOINT,
@@ -41,7 +43,3 @@ def extract_skills_only(documents: list[str]) -> list[list[str]]:
 
     return all_skills
 
-
-# Alias simple pour compatibilité
-def extraire_competences(text: str) -> list[str]:
-    return extract_skills_only([text])[0]

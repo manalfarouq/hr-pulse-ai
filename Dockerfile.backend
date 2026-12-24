@@ -14,15 +14,18 @@ RUN apt-get update \
 
 WORKDIR /app
 
-RUN pip install uv
+RUN pip install --no-cache-dir uv==0.8.17
 
 COPY pyproject.toml uv.lock ./
-RUN uv sync --frozen --no-dev
+RUN uv sync --frozen --no-dev --no-cache
+ENV PATH="/app/.venv/bin:$PATH"
 
 COPY backend/ ./backend/
-RUN mkdir -p /app/data/raw /app/models
 COPY main.py .
+
+RUN useradd --create-home api
+USER api
 
 EXPOSE 8000
 
-CMD ["uv", "run", "--no-sync", "uvicorn", "backend.app.main:app", "--host", "0.0.0.0", "--port", "8000"]
+CMD ["uvicorn", "backend.app.main:app", "--host", "0.0.0.0", "--port", "8000"]
