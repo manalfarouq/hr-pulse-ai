@@ -1,0 +1,43 @@
+# Déploiement : docker-compose.yml, et infra/main.tf à part
+nav: "Navigateur\n[React]" {
+  class: [bloc; service]
+  icon: ./icons/user.svg
+}
+h: "Machine hôte  [Docker Compose]" {
+  class: zone
+  n: "hr-pulse-network" {
+    class: zone
+    fe: "frontend\n[nginx, sans root]\n:4173 vers :8080" {
+      class: [bloc; service]
+      icon: ./icons/nginx.svg
+    }
+    be: "backend\n[FastAPI, sans root]\n:8001 vers :8000" {
+      class: [bloc; service]
+      icon: ./icons/fastapi.svg
+    }
+    pg: "postgres\n[postgres:16-alpine]\n127.0.0.1:5433" {
+      class: [bloc; donnees]
+      icon: ./icons/postgresql.svg
+    }
+  }
+  vol: "models/\n[volume en lecture]\nsalary_model.pkl" {
+    class: [bloc; donnees]
+    icon: ./icons/folder.svg
+  }
+}
+a: "Azure, facultatif" {
+  class: zone
+  ai: "Azure AI Language\n[créé à la main]\nsert à ingest" {
+    class: [bloc; llm; externe]
+    icon: ./icons/brain.svg
+  }
+  sql: "Azure SQL\n[Terraform]\npas utilisée par l'API" {
+    class: [bloc; donnees; externe]
+    icon: ./icons/database.svg
+  }
+}
+
+nav -> h.n.fe: "HTTP" {class: lien}
+nav -> h.n.be: "HTTP" {class: lien}
+h.n.be -> h.n.pg: "SQL" {class: lien}
+h.n.be -> h.vol: "lecture" {class: lien}

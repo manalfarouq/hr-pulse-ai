@@ -1,0 +1,42 @@
+# Flux de données : de jobs.csv à une estimation
+p: "Préparation : main.py" {
+  class: zone
+  csv: "jobs.csv\n672 offres\nfourchettes Glassdoor" {
+    class: [bloc; donnees]
+    icon: ./icons/file-text.svg
+  }
+  cl: "Nettoyage\n[pandas]\ntitre, texte, salaire" {
+    class: [bloc; service]
+    icon: ./icons/list-checks.svg
+  }
+  ner: "Compétences\n[Azure AI Language]\n100 premières offres" {
+    class: [bloc; llm]
+    icon: ./icons/brain.svg
+  }
+  cv: "Validation croisée\n[5 plis]\ncopies dans le même pli" {
+    class: [bloc; service]
+    icon: ./icons/chart-column.svg
+  }
+  fit: "Entraînement\n[TF-IDF, Ridge]\nsur toutes les offres" {
+    class: [bloc; llm]
+    icon: ./icons/scikitlearn.svg
+  }
+}
+r: "À chaque requête  [API]" {
+  class: zone
+  db: "Offres\n[PostgreSQL]\ntitre et compétences" {
+    class: [bloc; donnees]
+    icon: ./icons/postgresql.svg
+  }
+  pr: "Estimation\nsalaire, erreur moyenne,\nfiable ou non" {
+    class: [bloc; service]
+    icon: ./icons/trending-up.svg
+  }
+}
+
+p.csv -> p.cl: "ingest, train" {class: lien}
+p.cl -> p.ner: "ingest" {class: lien}
+p.cl -> p.cv: "train" {class: lien}
+p.cv -> p.fit: "erreur mesurée" {class: lien}
+p.ner -> r.db: "SQL" {class: lien}
+p.fit -> r.pr: "salary_model.pkl" {class: lien}
