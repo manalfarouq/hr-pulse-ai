@@ -1,5 +1,6 @@
 import pickle
 import re
+from pathlib import Path
 
 from sklearn.linear_model import Ridge
 from sklearn.feature_extraction.text import TfidfVectorizer
@@ -24,6 +25,7 @@ KNOWN_SKILLS = [
     "pandas", "numpy", "scikit-learn", "tableau", "power bi",
 ]
 
+
 def extract_skills(text: str) -> list[str]:
     text_lower = text.lower()
     found = []
@@ -32,6 +34,8 @@ def extract_skills(text: str) -> list[str]:
         if re.search(pattern, text_lower):
             found.append(skill)
     return found[:10]
+
+
 def train_model() -> dict:
     df = load_and_clean()
     df = df.dropna(subset=["salary_avg"])
@@ -48,6 +52,7 @@ def train_model() -> dict:
     mae = mean_absolute_error(y, preds)
     r2 = r2_score(y, preds)
     print(f"📈 MAE : ${mae:,.2f}  |  R² : {r2:.4f}")
+    Path(settings.MODEL_PATH).parent.mkdir(parents=True, exist_ok=True)
     with open(settings.MODEL_PATH, "wb") as f:
         pickle.dump(model, f)
     return {"mae": round(mae, 2), "r2": round(r2, 4)}
