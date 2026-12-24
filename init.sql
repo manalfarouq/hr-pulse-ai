@@ -24,11 +24,12 @@ CREATE TABLE IF NOT EXISTS jobs (
     skills_extracted TEXT        NOT NULL
 );
 
+-- skills_extracted contient une liste JSON, comme l'écrit db_service.insert_job.
 -- ── Seed data (optionnel — pour tester) ───────────────────────────
 INSERT INTO jobs (job_title, skills_extracted) VALUES
-  ('Data Engineer',       'Python, SQL, Spark, Azure, Docker'),
-  ('ML Engineer',         'Python, scikit-learn, TensorFlow, MLflow'),
-  ('Backend Developer',   'FastAPI, Python, PostgreSQL, Docker, Redis'),
-  ('DevOps Engineer',     'Docker, Kubernetes, Terraform, CI/CD, Azure'),
-  ('Data Analyst',        'SQL, Python, Power BI, Excel, Tableau')
+  ('Data Engineer',       '["Python", "SQL", "Spark", "Azure", "Docker"]'),
+  ('ML Engineer',         '["Python", "scikit-learn", "TensorFlow", "MLflow"]'),
+  ('Backend Developer',   '["FastAPI", "Python", "PostgreSQL", "Docker", "Redis"]'),
+  ('DevOps Engineer',     '["Docker", "Kubernetes", "Terraform", "CI/CD", "Azure"]'),
+  ('Data Analyst',        '["SQL", "Python", "Power BI", "Excel", "Tableau"]')
 ON CONFLICT DO NOTHING;
